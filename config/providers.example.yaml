@@ -1,0 +1,52 @@
+# Copy to config/providers.yaml. Keys are read from the Secrets port (default: environment / .env).
+# Never commit real keys. Change a provider here; do not change core code.
+
+workspace:
+  timezone: Europe/Istanbul
+  audience_age: 5
+  language: tr
+
+budget:
+  workspace_day_usd: 2.0
+  workspace_hour_usd: 1.0
+  workspace_month_usd: 20.0
+  per_video_usd: 1.0
+
+llm:
+  adapters:
+    anthropic:   { model: claude-sonnet-5-5, key_env: ANTHROPIC_API_KEY, sends_child_data: false }
+    openai:      { model: "<model-id>",      key_env: OPENAI_API_KEY,    sends_child_data: false }
+    local:       { type: ollama, base_url: "http://127.0.0.1:11434", model: "<local-model>" }
+    compatible:  { type: openai_compatible, base_url: "<https://...>", model: "<model-id>", key_env: COMPAT_API_KEY }
+  routes:                      # task -> [primary, fallbacks...]
+    director:      [anthropic, openai]
+    script_repair: [anthropic, openai]
+    story_helper:  [anthropic, local]
+    correction:    [local, anthropic]
+
+joint_proposer:
+  use: vision_llm              # vision_llm | template_bbox | pose_model | fake
+  vision_llm: { llm: anthropic, sends_child_data: true }   # sees the cutout: needs adult consent
+
+safety_judge:
+  use: llm_judge               # llm_judge | typesafe_jev | keyword_list | fake
+  llm_judge: { llm: anthropic }
+
+tts:
+  use: [file, google_tts, piper]   # first available wins; "file" = parent's recording
+  google_tts: { voice: "<voice-name>", speed: 0.9, key_env: GOOGLE_APPLICATION_CREDENTIALS }
+  piper:      { model_path: models/piper/tr_TR-<voice>.onnx }
+
+music:
+  use: [file, library]
+  library: { path: assets/music }      # royalty-free / CC0 only; keep license files
+
+aligner:  { use: faster_whisper, model: small }
+cutout:   { use: [opencv_classic, rembg] }
+animator: { use: builtin, fps: 25, hold: 2 }
+renderer: { use: ffmpeg, crf: 20 }
+art_source: { use: drawing_upload }    # image_model is OFF by default
+storage:  { use: local_fs, root: data/files }
+queue:    { use: sqlite, path: data/app.db }
+secrets:  { use: env }
+publisher: { use: none }

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rig.schema.json",
+  "title": "Character rig built from a child's drawing",
+  "type": "object",
+  "required": ["id", "asset_id", "skeleton", "image", "mask", "joints", "bones"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string" },
+    "asset_id": { "type": "string" },
+    "version": { "type": "integer", "minimum": 1 },
+    "skeleton": { "enum": ["human", "quadruped", "bird", "free"] },
+    "image": { "type": "string", "description": "Storage key of the RGBA cutout." },
+    "mask": { "type": "string", "description": "Storage key of the 8-bit mask." },
+    "joints": {
+      "type": "object",
+      "description": "Joint name -> pixel position in the cutout. Names come from the skeleton template.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["x", "y"],
+        "properties": {
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "source": { "enum": ["template", "llm", "user"] }
+        }
+      }
+    },
+    "bones": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "type": "string" }],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "checks": {
+      "type": "object",
+      "properties": {
+        "joints_inside_mask": { "type": "boolean" },
+        "bone_ratio_ok": { "type": "boolean" },
+        "test_motion_tears": { "type": "integer" }
+      }
+    }
+  }
+}
